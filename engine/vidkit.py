@@ -222,7 +222,8 @@ def sound():
     imp = opt("IMPACTS", [])
     peak = imp[0][0] if imp else opt("MUSIC_PEAK", next((t for t, p in CAM_IMP if p >= 1.0), dur * 0.5))
     hold = imp[0][1] if imp else 0.15
-    music = MU.score(opt("MUSIC", "epic"), dur, SR, impact=peak, hold=hold, coda=S.get("s_photo", dur - 3.0))
+    music = MU.score(opt("MUSIC", "brutal"), dur, SR, impact=peak, coda=S.get("s_photo", dur - 3.0),
+                     seed=opt("MUSIC_SEED", opt("BANNER", "video")))          # each video gets its own key and melody
     A.seed(abs(hash(opt("BANNER", "video"))) % 100000)
     bus = A.Bus(dur)
     if opt("AUTO_WHOOSH", True):                             # a whoosh on every cut, varied, sweeping the other way each time
@@ -240,7 +241,7 @@ def sound():
     mix = A.master(voice, music, sfx, impacts=imp)
     mix = np.concatenate([mix, np.zeros((int(SR * COVER_FRAMES / FPS) + SR // 10, 2), np.float32)])   # silence under the cover
     mix.astype(np.float32).tofile("mix.f32")
-    print(f"sound: {dur:.2f} s + cover silence, music {opt('MUSIC', 'epic')}", flush=True)
+    print(f"sound: {dur:.2f} s + cover silence, music {opt('MUSIC', 'brutal')}", flush=True)
 
 
 # ---------------------------------------------------------------- assembly and checks

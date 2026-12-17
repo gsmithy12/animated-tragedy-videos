@@ -1,3 +1,4 @@
 # Engine changes
 
 - 2026-12-16: engine moved here from the project (the project copies were read into every run, costing tokens). Added vidkit.py (the standard pipeline, renders on all cores) and story_template.py.
+- 17 Dec 2026: music.py v2 (user: music must not stop half way; eerier, horror-led, show how severe/brutal). The music no longer cuts to silence at the impact: the hit lands in the music (braam + sub + bell), the aftermath is a full-level mournful section (choir, tolling bells, aftershock braams, detuned music-box melody) that flows into the memorial piano. New styles dread / brutal / lament (old names horror / epic / piano still work). Each video gets its own key and melody from MUSIC_SEED (default: the banner). Measured phone-band level stays within about 8 dB from start to end. Render about 2-3 s.

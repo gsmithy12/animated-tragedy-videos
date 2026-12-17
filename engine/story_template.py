@@ -14,7 +14,7 @@ HOOK = ["THEIR BOAT", "EXPLODED"]                    # the first-second on-scree
 
 # --- experiments and style (from the coin flips) --------------------------------------------------------------------
 LOOK = "clean"                                       # clean | noir | ink
-MUSIC = "epic"                                       # horror | epic | piano (by story type)
+MUSIC = "brutal"                                     # dread (invisible/creeping) | brutal (violent forces) | lament (slow human tragedy)
 
 # --- impacts ---------------------------------------------------------------------------------------------------------
 IMPACTS = [(19.05, 0.55)]                            # ONLY for a real explosion: [(t, hold 0.5-0.8)] -> flash, black, ring. Else []
