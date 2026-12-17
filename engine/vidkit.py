@@ -107,9 +107,9 @@ def caption(img, text, age, y=1340):
         y += lh
 
 
-def banner(img):
+def banner(img, txt=None):
     d = ImageDraw.Draw(img)
-    f2 = F(BLACK, 40); txt = opt("BANNER", "")
+    f2 = F(BLACK, 40); txt = txt or opt("BANNER", "")
     if not txt: return
     tw = d.textlength(txt, font=f2)
     d.rounded_rectangle([540 - tw / 2 - 20, 196, 540 + tw / 2 + 28, 266], radius=16, fill=(0, 0, 0))
@@ -160,7 +160,8 @@ def frame_at(fi):
             caption(img, caps[ci][1], ta - caps[ci][0], y=opt("CAPTION_Y", {}).get(k, 1180 if NAMES[k] == "s_map" else 1340))
         nb = opt("NO_BANNER", None)
         if nb is None: nb = {0, len(SHOTS) - 1} | {i for i, n in enumerate(NAMES) if n == "s_map"}
-        if k not in nb: banner(img)
+        pl = opt("PLACE", None)                             # no map in this video: the banner shows the place first
+        if k not in nb: banner(img, pl if pl and "s_map" not in NAMES and k == 1 and ta - BOUNDS[1] < 2.6 else None)
     hook = opt("HOOK", None)
     if hook and ta < 1.5: big_text(img, hook, opt("HOOK_Y", 470), 112, p=1.0 + 0.1 * (1 - ease(ta / 0.2)))
     return img

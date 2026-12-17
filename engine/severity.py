@@ -517,7 +517,13 @@ def _ortho(lonlat, lon0, lat0, R, cx, cy):
     return np.stack([cx + x, cy - y], 1), back
 
 
-def map_drop(t, D, lat, lon, place, start=(20.0, -30.0)):
+def map_drop(t, D, lat, lon, place, start=(20.0, -30.0), **kw):
+    """Since 17 Dec 2026 this draws the new 'old atlas' map (mapkit.atlas; takes year=, route=, km=)."""
+    import mapkit
+    return mapkit.atlas(t, D, lat, lon, place, start=start, **kw)
+
+
+def map_drop_v1(t, D, lat, lon, place, start=(20.0, -30.0)):
     """Full shot: globe spins to the spot, zooms in, pin drops, place name pops. Real coastlines (Natural Earth 1:110m)."""
     img = Image.new("RGBA", (W, H), (8, 10, 22, 255))
     rnd = random.Random(4); d = ImageDraw.Draw(img)

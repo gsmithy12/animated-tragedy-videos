@@ -9,6 +9,7 @@ SHOTS = [SH.s_hook, SH.s_map, SH.s_stakes, SH.s_impact, SH.s_twist, SH.s_toll]  
 BOUNDS = [0, 4.2, 6.1, 10.4, 16.9, 23.0, 30.5, 34.8]  # one more than SHOTS, PLUS the end of the photo shot (= end of the voice)
 CAPS = [(0.0, "First phrase..."), (2.9, "second phrase.")]                        # (start time, text) phrase by phrase
 HILITE = {"exploded", "2,000"}                       # words shown in yellow (lower case, keep commas inside numbers)
+PLACE = "MISSISSIPPI RIVER, USA · 1865"                # map experiment "none": drop SH.s_map from SHOTS and this tag shows on shot 2 instead
 BANNER = "THE SULTANA · 1865"                        # the title banner (hidden on the hook, map and photo shots)
 HOOK = ["THEIR BOAT", "EXPLODED"]                    # the first-second on-screen hook text, 2 lines, 3-6 words in all
 
