@@ -183,7 +183,7 @@ def _render_chunk(args):
     load(story)
     n_story = int(round(BOUNDS[-1] * FPS))
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-           "-vf", "noise=alls=4:allf=t,format=yuv420p", "-c:v", "libx264", "-crf", "19", "-preset", "veryfast", "-pix_fmt", "yuv420p", out]
+           "-vf", "noise=alls=4:allf=t,format=yuv420p", "-c:v", "libx264", "-crf", "19", "-maxrate", "12M", "-bufsize", "24M", "-preset", "veryfast", "-pix_fmt", "yuv420p", out]
     pr = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     cov = None
     for fi in range(f0, f1):
