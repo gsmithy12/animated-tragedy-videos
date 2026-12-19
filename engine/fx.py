@@ -49,6 +49,11 @@ def _canvas(blobs, pad=24):
     return int(x0), int(y0), int(x1 - x0) + 1, int(y1 - y0) + 1
 
 
+def _tones(col):
+    """A colour name from TONES, or 3 tones (shadow, base, highlight) passed directly, as the docstring promises."""
+    return TONES[col] if isinstance(col, str) else col
+
+
 def toon_cloud(img, blobs, tones, alpha=1.0, outline=5, light=(-0.35, -0.45), emit=False):
     """Draw a cluster of circles (x, y, r) as ONE cel-shaded cartoon cloud: ink outline around the whole shape,
     a shadow tone on the lower-right of every puff, the base tone, and a highlight on the upper-left.
@@ -198,7 +203,7 @@ def dust_burst(img, x, y, a, s=1.0, col="dust", seed=5, width=1.0, life=4.5):
         rad = (70 + 150 * (1 - edge) ** 1.2) * s * (0.35 + 0.75 * k) * r.uniform(0.75, 1.15) * (1 - 0.65 * thin)
         blobs.append((bx, by, rad))
     blobs.sort(key=lambda b: b[1])                                     # higher puffs behind, the rolling front in front
-    toon_cloud(img, blobs, TONES[col], alpha=clamp((5 - a) / 0.4), outline=max(3, int(5 * s)))
+    toon_cloud(img, blobs, _tones(col), alpha=clamp((5 - a) / 0.4), outline=max(3, int(5 * s)))
 
 
 def smoke_plume(img, x, y, t, s=1.0, col="dark", seed=9, wind=0.35, height=1100, age=None):
@@ -217,7 +222,7 @@ def smoke_plume(img, x, y, t, s=1.0, col="dark", seed=9, wind=0.35, height=1100,
         blobs.append((bx, by, rad, ph))
     if not blobs: return
     blobs.sort(key=lambda b: -b[3])                                   # oldest (top) drawn first, new puffs in front
-    toon_cloud(img, [(b[0], b[1], b[2]) for b in blobs if b[3] < 0.97], TONES[col], alpha=1.0, outline=max(3, int(5 * s)))
+    toon_cloud(img, [(b[0], b[1], b[2]) for b in blobs if b[3] < 0.97], _tones(col), alpha=1.0, outline=max(3, int(5 * s)))
 
 
 def _flame_poly(bx, by, wdt, hgt, lean, wig, n=14):
