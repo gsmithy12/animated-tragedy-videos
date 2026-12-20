@@ -1,0 +1,14 @@
+{
+ "video": "final.mp4",
+ "duration": 38.4,
+ "cover_start": 37.8,
+ "thumbnail_offset_ms": 38100,
+ "impacts": [
+  [
+   18.03,
+   0.55
+  ]
+ ],
+ "motion_warnings": [],
+ "qa_exit": 0
+}
