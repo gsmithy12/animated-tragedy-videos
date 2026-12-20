@@ -163,8 +163,68 @@ def frame_at(fi):
         pl = opt("PLACE", None)                             # no map in this video: the banner shows the place first
         if k not in nb: banner(img, pl if pl and "s_map" not in NAMES and k == 1 and ta - BOUNDS[1] < 2.6 else None)
     hook = opt("HOOK", None)
-    if hook and ta < 1.5: big_text(img, hook, opt("HOOK_Y", 470), 112, p=1.0 + 0.1 * (1 - ease(ta / 0.2)))
+    if hook and opt("HOOK_STYLE", "stamp") == "pop":
+        if ta < 1.5: big_text(img, hook, opt("HOOK_Y", 470), 112, p=1.0 + 0.1 * (1 - ease(ta / 0.2)))
+    elif hook and ta < 1.85: hook_stamp(img, hook, opt("HOOK_Y", 470), ta)
     return img
+
+
+_STAMP = {}
+def _stamp_line(ln, i, size=112):
+    """One hook line drawn once on its own transparent layer (ink stroke, drop shadow, white/yellow)."""
+    key = (ln, i, size)
+    if key not in _STAMP:
+        f = F(BLACK, size); d0 = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
+        tw = int(d0.textlength(ln, font=f)) + 80; th = int(size * 1.5)
+        L = Image.new("RGBA", (tw, th), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
+        d.text((tw / 2 + 6, th / 2 + 9), ln, font=f, fill=(0, 0, 0), anchor="mm", stroke_width=16, stroke_fill=(0, 0, 0))
+        d.text((tw / 2, th / 2), ln, font=f, fill=["white", YEL][i % 2], anchor="mm", stroke_width=13, stroke_fill=INK)
+        _STAMP[key] = L
+    return _STAMP[key]
+
+
+def hook_stamp(img, lines, y, ta, size=112):
+    """Signature hook text (22 Dec 2026): each line is STAMPED onto the frame like an ink stamp,
+    staggered 0.16 s apart: it drops from 1.7x scale with a small tilt, overshoots, settles with a
+    quick jolt; a hand-drawn red brush stroke wipes in under the last line; at 1.5-1.85 s the block
+    lifts and shrinks away (no hard cut). Same 0-1.5 s reading window as before. ~4 ms per frame."""
+    out = 1.0 - ease(max(0.0, ta - 1.5) / 0.35)
+    if out <= 0.01: return
+    lift = (1 - out) * 120
+    n = len(lines); boxes = []
+    for i, ln in enumerate(lines):
+        t0 = 0.16 * i; age = ta - t0
+        if age < 0: continue
+        p = min(1.0, age / 0.14)                                    # fall-in phase
+        sc = (1.7 - 0.7 * (p * p)) if p < 1 else 1.0 + 0.06 * math.exp(-(age - 0.14) * 14) * math.cos((age - 0.14) * 40)
+        sc *= 0.85 + 0.15 * out
+        rot = (1 - p) * (7 if i % 2 else -6) + (0 if p < 1 else (1.2 if i % 2 else -1.0) * math.exp(-(age - 0.14) * 10))
+        L = _stamp_line(ln, i, size)
+        Lw = L.resize((max(1, int(L.width * sc)), max(1, int(L.height * sc))), Image.BILINEAR).rotate(rot, Image.BILINEAR, expand=True)
+        if out < 1 or p < 1:
+            a = Lw.split()[3].point(lambda v, m=min(1.0, out * (0.4 + 0.6 * p)): int(v * m)); Lw.putalpha(a)
+        cy = y + i * size * 1.02 - lift
+        img.alpha_composite(Lw, (int(540 - Lw.width / 2), int(cy - Lw.height / 2)))
+        boxes.append([540 - Lw.width / 2, cy - Lw.height / 2, 540 + Lw.width / 2, cy + Lw.height / 2])
+    # red brush stroke under the last line, wiping in after it lands
+    wa = ta - (0.16 * (n - 1) + 0.16)
+    if wa > 0 and boxes:
+        w = ease(min(1.0, wa / 0.22)); f = F(BLACK, size)
+        tw = ImageDraw.Draw(img).textlength(lines[-1], font=f) * 0.9
+        yb = y + (n - 1) * size * 1.02 + size * 0.74 - lift
+        x0 = 540 - tw / 2; x1 = x0 + tw * w
+        layer = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
+        al = int(235 * out); pts = []
+        for j in range(24):
+            u = j / 23; xx = x0 + (x1 - x0) * u
+            pts.append((xx, yb + 4 * math.sin(u * 5.1 + 0.7) - 3 * u))
+        for j in range(len(pts) - 1):
+            th = int(20 * (1 - 0.55 * abs(2 * j / 22 - 1) ** 3))
+            d.line([pts[j], pts[j + 1]], fill=(200, 30, 20, al), width=th)
+        img.alpha_composite(layer)
+        boxes.append([x0 - 10, yb - 14, x0 + tw + 10, yb + 14])
+    if boxes:
+        SV.keep_box([min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)], 10)
 
 
 def cover_image():
