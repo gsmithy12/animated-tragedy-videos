@@ -151,7 +151,7 @@ def frame_at(fi):
             img = ST.whip(a, b, p, dirn)
     imp = opt("IMPACTS", [])
     img = SV.impact_overlay(img, ta, imp)
-    last = k == len(SHOTS) - 1
+    last = k == len(SHOTS) - 1 and not opt("CAP_LAST", False)   # CAP_LAST = True: captions on a drawn last shot too (Part 1 endings)
     caps = opt("CAPS", [])
     cap_end = opt("CAP_END", BOUNDS[-2])
     if not SV.in_blackout(ta, imp):
