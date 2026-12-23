@@ -7,3 +7,4 @@
 - 2026-12-19: fx.dust_burst / smoke tones accept 3 tones passed directly (as the fx docstring promises), not only a TONES name (was a KeyError).
 - 2026-12-20 (weekly review): signature "stamped" hook text. The HOOK words are now stamped on line by line (0.16 s apart, dropping from 1.7x with a tilt, overshoot and settle), a red brush stroke wipes in under the last line, and the block lifts and fades away at 1.5-1.85 s instead of cutting off. Default for every video; `HOOK_STYLE = "pop"` in story.py keeps the old look. ~8 ms per frame, first 1.85 s only. Existing story files need no change.
 - 2026-12-21: vidkit: optional `CAP_LAST = True` in story.py shows captions on a drawn last shot too (a Part 1 cliffhanger has narration on its last shot; before, captions were always hidden there). Default unchanged.
+- 2026-12-23: fx.toon_cloud returns quietly when the whole cloud is off-frame to the right or below (was a PIL crop ValueError that stopped a build).

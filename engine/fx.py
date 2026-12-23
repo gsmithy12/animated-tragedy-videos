@@ -92,7 +92,7 @@ def toon_cloud(img, blobs, tones, alpha=1.0, outline=5, light=(-0.35, -0.45), em
     if alpha < 1: out[..., 3] = (out[..., 3] * alpha).astype(np.uint8)
     lay = Image.fromarray(cv2.cvtColor(out, cv2.COLOR_BGRA2RGBA), "RGBA")
     sx, sy = max(0, -x0), max(0, -y0)
-    if sx >= w or sy >= h: return
+    if sx >= w or sy >= h or x0 >= W or y0 >= H: return       # wholly off-frame (right/below) too
     img.alpha_composite(lay.crop((sx, sy, min(w, W - x0), min(h, H - y0))), (max(0, x0), max(0, y0)))
     SV.emit_alpha(out[..., 3], x0, y0, on=emit)        # fireballs mark the glow mask; smoke and dust in front clear it
 
