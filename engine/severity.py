@@ -792,32 +792,43 @@ def fetch_photo(url, path, tries=4):
             time.sleep(4 * (k + 1))
 
 
+LIVING_PHOTO = True
+
+
 def photo_memorial(t, D, photo, caption, credit, lines=("In memory of", "the 3 men", "who lost their lives"), date_line=None):
     """Full memorial shot with the real photo. photo: PIL image or path. caption: what the photo shows, with the year
     (e.g. "The SL-1 reactor core after the explosion, 1961"). credit: e.g. "Photo: US Dept. of Energy / public domain".
     lines: 3 memorial lines (the middle one is big). Slow push-in on the photo, a 'REAL PHOTO' tag, then the memorial text."""
-    if isinstance(photo, str): photo = Image.open(photo)
+    if isinstance(photo, str): photo = _cache.setdefault(("path", photo), Image.open(photo).convert("RGB"))
     import hashlib
-    key = ("ph", photo.size, hashlib.md5(photo.tobytes()).hexdigest())
+    key = _cache.get(("id", id(photo)))
+    if key is None:
+        key = ("ph", photo.size, hashlib.md5(photo.tobytes()).hexdigest()); _cache[("id", id(photo))] = key
     if key not in _cache:
         rgb = photo.convert("RGB")
         grey = ImageOps.autocontrast(ImageOps.grayscale(rgb), cutoff=1).convert("RGB")
         ph = Image.blend(rgb, grey, 0.55)  # slightly desaturated, archival look
         _cache[key] = ph
     ph = _cache[key]
-    img = Image.new("RGBA", (W, H), (10, 10, 14, 255))
-    bgp = ph.resize((W, int(W * ph.height / ph.width))).filter(ImageFilter.GaussianBlur(30))
-    bg = Image.new("RGBA", (W, H), (0, 0, 0, 255)); bg.paste(bgp.resize((W, H)), (0, 0))
-    bg = ImageEnhance.Brightness(bg.convert("RGB")).enhance(0.28).convert("RGBA")
-    img = Image.blend(img, bg, 0.8)
+    bkey = key + ("bg",)
+    if bkey not in _cache:                                 # the blurred backdrop never changes: build it once
+        img0 = Image.new("RGBA", (W, H), (10, 10, 14, 255))
+        bgp = ph.resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(8)).resize((W, H), Image.BILINEAR)
+        bg = ImageEnhance.Brightness(bgp.convert("RGB")).enhance(0.28).convert("RGBA")
+        _cache[bkey] = Image.blend(img0, bg, 0.8)
+    img = _cache[bkey].copy()
     # framed photo with slow push-in
     fw, fh_max = 940, 860
     sc = min(fw / ph.width, fh_max / ph.height, 2.6)  # don't blow small photos up into mush
     pw, phh = int(ph.width * sc), int(ph.height * sc)
-    z = 1.0 + 0.08 * ease(t / max(D, 0.1))
-    zw, zh = int(pw * z), int(phh * z)
-    big = ph.resize((zw, zh), Image.LANCZOS)
-    crop = big.crop(((zw - pw) // 2, (zh - phh) // 2, (zw - pw) // 2 + pw, (zh - phh) // 2 + phh))
+    if LIVING_PHOTO:                                       # 24 Dec 2026: the photo gains depth (livephoto.py)
+        import livephoto
+        crop = livephoto.frame(ph, pw, phh, t, D)
+    else:
+        z = 1.0 + 0.08 * ease(t / max(D, 0.1))
+        zw, zh = int(pw * z), int(phh * z)
+        big = ph.resize((zw, zh), Image.LANCZOS)
+        crop = big.crop(((zw - pw) // 2, (zh - phh) // 2, (zw - pw) // 2 + pw, (zh - phh) // 2 + phh))
     a = ease(t / 0.5)
     x0, y0 = (W - pw) // 2, 330 + (fh_max - phh) // 2
     fl = Image.new("RGBA", (W, H), (0, 0, 0, 0))

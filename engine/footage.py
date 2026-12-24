@@ -86,12 +86,17 @@ def real_insert(t, D, clip, credit, label=None):
     """Full shot showing the real clip or photo. Returns an RGBA PIL image like every shot function."""
     i, fr = clip.frame(t)
     canvas = clip.background(i, fr).copy()
-    z = 1.0 + 0.06 * ease(t / max(D, 0.1))                       # slow push-in
     h, w = fr.shape[:2]
-    zw, zh = int(w * z), int(h * z)
-    big = cv2.resize(fr, (zw, zh), interpolation=cv2.INTER_LINEAR)
-    x0, y0 = (zw - w) // 2, (zh - h) // 2
-    crop = big[y0:y0 + h, x0:x0 + w]
+    if clip.kind == "photo":                                     # 24 Dec 2026: real photos gain depth (livephoto.py)
+        import livephoto
+        if not hasattr(clip, "_pil"): clip._pil = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB))
+        crop = cv2.cvtColor(np.asarray(livephoto.frame(clip._pil, w, h, t, max(D, 2.5), strength=1.3)), cv2.COLOR_RGB2BGR)
+    else:
+        z = 1.0 + 0.06 * ease(t / max(D, 0.1))                   # slow push-in
+        zw, zh = int(w * z), int(h * z)
+        big = cv2.resize(fr, (zw, zh), interpolation=cv2.INTER_LINEAR)
+        x0, y0 = (zw - w) // 2, (zh - h) // 2
+        crop = big[y0:y0 + h, x0:x0 + w]
     px, py = (W - w) // 2, BOX_Y + (BOX_H - h) // 2
     cv2.rectangle(canvas, (px - 10, py - 10), (px + w + 10, py + h + 10), (222, 232, 236), -1)   # light frame
     canvas[py:py + h, px:px + w] = crop
