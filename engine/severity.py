@@ -154,8 +154,28 @@ def _shadow(img, box, rad=20, off=(8, 12), blur=10, a=120):
     _local_comp(img, lay.filter(ImageFilter.GaussianBlur(blur)), int(x0 + off[0] - m), int(y0 + off[1] - m))
 
 
+CAPTION_NOW = None          # set by vidkit each frame: the caption on screen
+
+
+def _words(s):
+    import re
+    return re.findall(r"[a-z0-9']+", s.lower().replace("’", "'"))
+
+
+def echoes_caption(text):
+    """True when a label only repeats the caption on screen (e.g. label "TOO LATE" over the caption "Too late.").
+    Labels that add something (a number, a name the caption lacks) are kept."""
+    if not CAPTION_NOW or not text: return False
+    lw, cw = _words(text), _words(CAPTION_NOW)
+    if len(lw) < 2 or not cw: return False
+    if lw == cw: return True
+    n = len(lw)
+    inside = any(cw[i:i + n] == lw for i in range(len(cw) - n + 1))
+    return inside and n >= 0.75 * len(cw)
+
+
 def _label(img, x, y, text, size=44, fg=(255, 255, 255), bg=INK, p=1.0, pad=(22, 12)):
-    if p <= 0: return
+    if p <= 0 or echoes_caption(text): return
     f = F(BLACK, size * max(0.2, p))
     d = ImageDraw.Draw(img)
     tw = d.textlength(text, font=f); th = size * max(0.2, p)
@@ -792,10 +812,38 @@ def fetch_photo(url, path, tries=4):
             time.sleep(4 * (k + 1))
 
 
+def commons_url(title, width=None):
+    """The direct upload.wikimedia.org address of a Commons file, worked out from its name alone (no API call).
+    title: "File:Name.jpg" or "Name.jpg". width: a thumbnail width in px (None = the original)."""
+    import hashlib
+    from urllib.parse import quote
+    name = title.split(":", 1)[1] if title.lower().startswith("file:") else title
+    name = name.strip().replace(" ", "_"); name = name[0].upper() + name[1:]
+    h = hashlib.md5(name.encode("utf-8")).hexdigest(); q = quote(name)
+    base = "https://upload.wikimedia.org/wikipedia/commons"
+    if not width: return f"{base}/{h[0]}/{h[:2]}/{q}"
+    tq = q + (".jpg" if name.lower().endswith((".tif", ".tiff")) else "")
+    return f"{base}/thumb/{h[0]}/{h[:2]}/{q}/{width}px-{tq}"
+
+
+def commons_file(title, path, widths=(1920, 1280, 960, None)):
+    """Download a Commons file by its name, skipping the Commons API (which often answers 429 from our servers):
+    the original first, then ever smaller thumbnails. Returns the path, or raises if every size failed.
+    Find file names with WebSearch/WebFetch on commons.wikimedia.org pages (Category: pages list them)."""
+    import time
+    err = None
+    for rnd in range(3):                                   # Wikimedia serves only its standard thumbnail widths
+        for w in widths:                                   # (..., 960, 1280, 1920, ...) to bots; pace the requests
+            try: return fetch_photo(commons_url(title, w), path, tries=1)
+            except Exception as e: err = e; time.sleep(3)
+        time.sleep(20 * (rnd + 1))
+    raise err
+
+
 LIVING_PHOTO = True
 
 
-def photo_memorial(t, D, photo, caption, credit, lines=("In memory of", "the 3 men", "who lost their lives"), date_line=None):
+def photo_memorial(t, D, photo, caption, credit, lines=("In memory of", "the 3 men", "who lost their lives"), date_line=None, tag="REAL PHOTO"):
     """Full memorial shot with the real photo. photo: PIL image or path. caption: what the photo shows, with the year
     (e.g. "The SL-1 reactor core after the explosion, 1961"). credit: e.g. "Photo: US Dept. of Energy / public domain".
     lines: 3 memorial lines (the middle one is big). Slow push-in on the photo, a 'REAL PHOTO' tag, then the memorial text."""
@@ -844,7 +892,7 @@ def photo_memorial(t, D, photo, caption, credit, lines=("In memory of", "the 3 m
     ld.rectangle([x0 + pw - cw - 24, y0 + phh - 40, x0 + pw, y0 + phh], fill=(0, 0, 0, 150))
     ld.text((x0 + pw - 12, y0 + phh - 20), credit, font=f_c, fill=(235, 235, 235), anchor="rm")
     img.alpha_composite(lay)
-    _label(img, x0 + 120, y0 - 10, "REAL PHOTO", size=34, bg=RED, p=pop(t, 0.3, 0.3), pad=(18, 10))
+    _label(img, x0 + 120, y0 - 10, tag, size=34, bg=RED, p=pop(t, 0.3, 0.3), pad=(18, 10))
     # caption + memorial text
     d = ImageDraw.Draw(img)
     cy = y0 + phh + 70

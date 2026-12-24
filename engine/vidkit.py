@@ -57,7 +57,7 @@ def _photo_shot(p):
     def s_photo(t, D):
         return SV.photo_memorial(t + 0.3, D + 0.3, p["path"], p["caption"], p["credit"],
                                  lines=tuple(p.get("lines", ("In memory of", "the people", "who lost their lives"))),
-                                 date_line=p.get("date_line"))
+                                 date_line=p.get("date_line"), tag=p.get("tag", "REAL PHOTO"))
     return s_photo
 
 
@@ -137,10 +137,22 @@ def raw_frame(k, rel, ta):
     return img.convert("RGBA")
 
 
+def caption_now(ta, k):
+    """The caption text on screen at ta (None if none)."""
+    last = k == len(SHOTS) - 1 and not opt("CAP_LAST", False)
+    caps = opt("CAPS", [])
+    if SV.in_blackout(ta, opt("IMPACTS", [])): return None
+    ci = max([i for i in range(len(caps)) if caps[i][0] <= ta + 1e-9], default=None)
+    if ci is not None and not last and ta < opt("CAP_END", BOUNDS[-2]) and ta - caps[ci][0] < 4.0 and caps[ci][0] >= BOUNDS[k] - 0.3:
+        return caps[ci][1]
+    return None
+
+
 def frame_at(fi):
     ta = fi / FPS
     k = shot_index(ta)
     rel = ta - BOUNDS[k]
+    SV.CAPTION_NOW = None if opt("KEEP_ECHO_LABELS", False) else caption_now(ta, k)   # labels that only repeat it hide
     img = raw_frame(k, rel, ta)
     for kk, dirn in opt("WHIPS", {}).items():
         c = BOUNDS[kk]

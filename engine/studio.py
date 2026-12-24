@@ -1,3 +1,4 @@
+import random
 """studio.py: richer sets, lighting, characters, camera moves and gauges for Animated Facts (built 4 Dec 2026).
 
 Goal: every shot should look as rich as the Piper Alpha benchmark: layered backgrounds with depth, lighting, texture,
@@ -551,30 +552,41 @@ def _vig(s):
 
 # ---------------- transitions ----------------
 def whip(a, b, p, direction=1):
-    """Whip-pan from frame a to frame b; p 0..1 over ~0.25 s around the cut. Both shots slide together with a
-    horizontal motion blur that peaks mid-way (no black gap). ~40 ms."""
+    """Whip-pan from frame a to frame b; p 0..1 over ~0.25 s around the cut (rebuilt 24 Dec 2026: the old one
+    blurred a quarter-size frame and read as a video glitch). Both shots slide together at full resolution with a
+    light motion blur, and hand-inked speed lines streak across at the peak, like a drawn camera whip. ~60 ms."""
+    import cv2
     p = clamp(p)
     if p <= 0: return a
     if p >= 1: return b
     q = p * p * (3 - 2 * p)
     off = int(q * W) * direction
-    sw, sh = W // 4, H // 4
-    A = a.convert("RGB").resize((sw, sh)); B = b.convert("RGB").resize((sw, sh))
-    can = Image.new("RGB", (sw, sh))
-    o = off // 4
-    can.paste(A, (-o, 0)); can.paste(B, (sw - o if direction > 0 else -sw - o, 0))
-    arr = np.asarray(can, np.float32)
-    ker = max(1, int(4 + 48 * (1 - abs(p - 0.5) * 2)))
-    pad = np.pad(arr, ((0, 0), (ker, ker), (0, 0)), mode="edge")
-    cs = np.cumsum(pad, axis=1)
-    bl = (cs[:, 2 * ker:] - cs[:, :-2 * ker]) / (2 * ker)
-    out = Image.fromarray(bl[:, :sw].clip(0, 255).astype(np.uint8), "RGB").resize((W, H), Image.BILINEAR)
-    # keep the frames sharp near the start/end of the whip
-    edge = 1 - abs(p - 0.5) * 2
-    if edge < 0.35:
-        src = (a if p < 0.5 else b).convert("RGB")
-        out = Image.blend(src, out, edge / 0.35)
-    return out.convert("RGBA")
+    A = np.asarray(a.convert("RGB")); B = np.asarray(b.convert("RGB"))
+    can = np.empty_like(A)
+    if direction > 0:
+        can[:, :W - off] = A[:, off:]; can[:, W - off:] = B[:, :off]
+    else:
+        o = -off; can[:, o:] = A[:, :W - o]; can[:, :o] = B[:, W - o:]
+    edge = 1 - abs(p - 0.5) * 2                                   # 0 at the ends, 1 at the cut
+    k = int(3 + 26 * edge)
+    if k > 3:
+        small = cv2.resize(can, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+        bl = cv2.resize(cv2.blur(small, (k, 1)), (W, H), interpolation=cv2.INTER_LINEAR)
+        can = cv2.addWeighted(can, 1 - 0.75 * edge, bl, 0.75 * edge, 0)
+    out = Image.fromarray(can).convert("RGBA")
+    if edge > 0.15:                                              # inked speed lines
+        rnd = random.Random(int(direction * 7 + 3))
+        ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(ov)
+        a_ = int(200 * (edge - 0.15) / 0.85)
+        for i in range(22):
+            y = rnd.uniform(60, H - 60); ln = rnd.uniform(260, 900) * (0.5 + edge)
+            x0 = rnd.uniform(-200, W) - direction * q * 300
+            th = rnd.choice((3, 4, 6, 9))
+            col = (24, 20, 18, a_) if i % 4 else (246, 238, 220, int(a_ * 0.8))
+            d.line([(x0, y), (x0 + ln, y)], fill=col, width=th)
+            d.ellipse([x0 + ln - th / 2, y - th / 2, x0 + ln + th / 2, y + th / 2], fill=col)
+        out.alpha_composite(ov)
+    return out
 
 
 # ---------------- people ----------------
