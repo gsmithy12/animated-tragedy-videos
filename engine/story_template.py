@@ -14,6 +14,7 @@ BANNER = "THE SULTANA · 1865"                        # the title banner (hidden
 HOOK = ["THEIR BOAT", "EXPLODED"]                    # the first-second on-screen hook text, 2 lines, 3-6 words in all
 
 # --- experiments and style (from the coin flips) --------------------------------------------------------------------
+ATMOS = {"default": "mist", 0: ["embers", "mist"]}   # living air (atmos.py): rain snow embers ash motes mist storm; str or {shot: spec}
 LOOK = "clean"                                       # clean | noir | ink
 MUSIC = "brutal"                                     # dread (invisible/creeping) | brutal (violent forces) | lament (slow human tragedy)
 

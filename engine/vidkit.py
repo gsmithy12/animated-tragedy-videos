@@ -20,6 +20,7 @@ Use STORY=<module> to point at a settings file other than story.py. Run with PYT
 import os, sys, re, json, math, subprocess, importlib, time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import atmos as AT
 import severity as SV
 import studio as ST
 from severity import F, ease, lerp, W, H, INK, YEL, BLACK
@@ -125,10 +126,20 @@ def _skip_look(k):
     return k in opt("LOOK_SKIP", set()) or NAMES[k] in ("s_map", "s_photo") or NAMES[k] in opt("LOOK_SKIP", set())
 
 
+def _atmos_spec(k):
+    """ATMOS in story.py: one spec for every story shot, or a dict by shot index or name (see atmos.py)."""
+    a = opt("ATMOS", None)
+    if not a or NAMES[k] in ("s_map", "s_photo"): return None
+    if isinstance(a, dict): return a.get(k, a.get(NAMES[k], a.get("default")))
+    return a
+
+
 def raw_frame(k, rel, ta):
     D = BOUNDS[k + 1] - BOUNDS[k]
     img = SHOTS[k](rel, D)
     if NAMES[k] == "s_photo": return img.convert("RGBA")
+    at = _atmos_spec(k)
+    if at: img = AT.apply(img, at, ta, seed=k + 1)                            # weather/particles, before look and camera
     look = opt("LOOK", "clean")
     if look == "ink" and not _skip_look(k): img = ST.style(img, "ink", ta)        # ink BEFORE the camera (glow mask)
     punch = 0.12 * (1 - ease(rel / 0.35)) if k > 0 else 0
