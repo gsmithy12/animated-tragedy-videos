@@ -168,7 +168,8 @@ def frame_at(fi):
     cap_end = opt("CAP_END", BOUNDS[-2])
     if not SV.in_blackout(ta, imp):
         ci = max([i for i in range(len(caps)) if caps[i][0] <= ta + 1e-9], default=None)
-        if ci is not None and not last and ta < cap_end and ta - caps[ci][0] < 4.0 and caps[ci][0] >= BOUNDS[k] - 0.3:
+        hook_on = opt("HOOK", None) and not opt("HOOK_CAPTION", False) and ta < 1.6   # the hook text IS line one: no caption under it
+        if ci is not None and not last and not hook_on and ta < cap_end and ta - caps[ci][0] < 4.0 and caps[ci][0] >= BOUNDS[k] - 0.3:
             caption(img, caps[ci][1], ta - caps[ci][0], y=opt("CAPTION_Y", {}).get(k, 1180 if NAMES[k] == "s_map" else 1340))
         nb = opt("NO_BANNER", None)
         if nb is None: nb = {0, len(SHOTS) - 1} | {i for i, n in enumerate(NAMES) if n == "s_map"}
@@ -203,9 +204,11 @@ def hook_stamp(img, lines, y, ta, size=112):
     out = 1.0 - ease(max(0.0, ta - 1.5) / 0.35)
     if out <= 0.01: return
     lift = (1 - out) * 120
+    tl = ta + 0.14          # 24 Dec 2026: the first line has already landed on frame 0 (it used to start huge, tilted,
+                            # see-through and cut off, which is what TikTok shows as the video starts)
     n = len(lines); boxes = []
     for i, ln in enumerate(lines):
-        t0 = 0.16 * i; age = ta - t0
+        t0 = 0.16 * i; age = tl - t0
         if age < 0: continue
         p = min(1.0, age / 0.14)                                    # fall-in phase
         sc = (1.7 - 0.7 * (p * p)) if p < 1 else 1.0 + 0.06 * math.exp(-(age - 0.14) * 14) * math.cos((age - 0.14) * 40)
@@ -219,7 +222,7 @@ def hook_stamp(img, lines, y, ta, size=112):
         img.alpha_composite(Lw, (int(540 - Lw.width / 2), int(cy - Lw.height / 2)))
         boxes.append([540 - Lw.width / 2, cy - Lw.height / 2, 540 + Lw.width / 2, cy + Lw.height / 2])
     # red brush stroke under the last line, wiping in after it lands
-    wa = ta - (0.16 * (n - 1) + 0.16)
+    wa = tl - (0.16 * (n - 1) + 0.16)
     if wa > 0 and boxes:
         w = ease(min(1.0, wa / 0.22)); f = F(BLACK, size)
         tw = ImageDraw.Draw(img).textlength(lines[-1], font=f) * 0.9
