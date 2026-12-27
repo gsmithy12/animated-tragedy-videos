@@ -180,6 +180,8 @@ def frame_at(fi):
     if not SV.in_blackout(ta, imp):
         ci = max([i for i in range(len(caps)) if caps[i][0] <= ta + 1e-9], default=None)
         hook_on = opt("HOOK", None) and not opt("HOOK_CAPTION", False) and ta < 1.6   # the hook text IS line one: no caption under it
+        rh = opt("REHOOK", None)                                                       # the re-hook stamp replaces the caption while it shows
+        if rh and 0 <= ta - rh[0] < 1.6: hook_on = True
         if ci is not None and not last and not hook_on and ta < cap_end and ta - caps[ci][0] < 4.0 and caps[ci][0] >= BOUNDS[k] - 0.3:
             caption(img, caps[ci][1], ta - caps[ci][0], y=opt("CAPTION_Y", {}).get(k, 1180 if NAMES[k] == "s_map" else 1340))
         nb = opt("NO_BANNER", None)
@@ -190,6 +192,8 @@ def frame_at(fi):
     if hook and opt("HOOK_STYLE", "stamp") == "pop":
         if ta < 1.5: big_text(img, hook, opt("HOOK_Y", 470), 112, p=1.0 + 0.1 * (1 - ease(ta / 0.2)))
     elif hook and ta < 1.85: hook_stamp(img, hook, opt("HOOK_Y", 470), ta)
+    rh = opt("REHOOK", None)              # 27 Dec 2026: mid-video re-hook, e.g. REHOOK = (14.2, ["AND THAT WASN'T", "THE WORST PART"])
+    if rh and 0 <= ta - rh[0] < 1.85: hook_stamp(img, list(rh[1]), opt("REHOOK_Y", 420), ta - rh[0], size=opt("REHOOK_SIZE", 92))
     return img
 
 
@@ -318,6 +322,9 @@ def sound():
         for i, c in enumerate(BOUNDS[1:-1]):
             if i + 1 in opt("NO_WHOOSH", set()): continue
             bus.add(A.whoosh(kinds[i % 4]), c - 0.22, gain=0.4, pan=A.sweep(-0.6, 0.6) if i % 2 else A.sweep(0.6, -0.6))
+    rh = opt("REHOOK", None)
+    if rh and opt("REHOOK_SOUND", True):                     # the stamp lands with a hit and a low thud, panned centre
+        bus.add(A.hit(), rh[0], gain=0.55)
     if hasattr(Sm, "sound"): Sm.sound(bus, S, DD, A)
     sfx = bus.mix()
     vo = opt("VO", "vo.mp3")
